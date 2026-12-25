@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K的小灵通 · 云端规则管理</title>
+<style>
+:root{
+  --bg:#f4f6fb; --surface:#fff; --surface-2:#f8fafc; --ink:#101828; --ink-2:#344054;
+  --muted:#667085; --line:#e4e7ec; --line-2:#d0d5dd;
+  --brand:#2563eb; --brand-hover:#1d4ed8; --brand-soft:#eff6ff; --brand-line:#bfdbfe;
+  --p0:#dc2626; --p0-soft:#fef2f2; --p0-line:#fecaca;
+  --p1:#d97706; --p1-soft:#fffbeb; --p1-line:#fde68a;
+  --ok:#059669; --ok-soft:#ecfdf5; --ok-line:#a7f3d0;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.03);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,textarea,select{font:inherit}
+svg{display:block;flex:none}
+
+/* 顶部栏 */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{max-width:1240px;margin:auto;padding:12px 24px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.logo{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(37,99,235,.25)}
+.brand h1{font-size:16px;font-weight:650;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.brand p{margin:0;font-size:12px;color:var(--muted);white-space:nowrap}
+.top-spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:550;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.pill.warn{background:var(--p1-soft);color:var(--p1);border:1px solid var(--p1-line)}
+.pill.neutral{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 14px;border-radius:9px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);font-size:13px;font-weight:550;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:#98a2b3;background:var(--surface-2)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.22)}
+.btn.primary:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
+.btn.primary:disabled{opacity:.55;cursor:not-allowed}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+.btn.ghost:hover{background:#f2f4f7;color:var(--ink)}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:7px}
+.btn.danger{color:var(--p0)}
+.btn.danger:hover{background:var(--p0-soft);border-color:var(--p0-line)}
+
+/* 主体布局 */
+.layout{max-width:1240px;margin:auto;padding:24px;display:grid;grid-template-columns:216px minmax(0,1fr);gap:24px;align-items:start}
+.side{position:sticky;top:82px}
+.nav{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px;box-shadow:var(--shadow)}
+.nav-title{padding:8px 10px 6px;font-size:11px;font-weight:650;color:var(--muted);letter-spacing:.06em}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:var(--ink-2);text-decoration:none;font-size:13px;font-weight:500;transition:.15s}
+.nav a:hover{background:var(--surface-2)}
+.nav a.active{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.nav a .num{width:18px;height:18px;border-radius:5px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--muted);flex:none}
+.nav a.active .num{background:var(--brand);border-color:var(--brand);color:#fff}
+.side-card{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.side-card h3{margin:0 0 10px;font-size:12px;font-weight:650;color:var(--muted)}
+.stat{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12px;color:var(--ink-2)}
+.stat b{font-size:14px;font-variant-numeric:tabular-nums}
+.side-note{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted);line-height:1.55}
+
+/* 内容区 */
+.content{display:flex;flex-direction:column;gap:20px;min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);scroll-margin-top:84px;overflow:hidden}
+.card-head{padding:18px 22px 14px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:12px}
+.card-head .icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand);flex:none}
+.card-head h2{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em}
+.card-head p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.card-body{padding:20px 22px}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:650;letter-spacing:.02em}
+.tag.p0{background:var(--p0-soft);color:var(--p0);border:1px solid var(--p0-line)}
+.tag.p1{background:var(--p1-soft);color:var(--p1);border:1px solid var(--p1-line)}
+.tag.ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok-line)}
+.tag.off{background:#f2f4f7;color:var(--muted);border:1px solid var(--line)}
+
+/* 导览 */
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.flow-step{position:relative;background:var(--surface-2);border:1px solid var(--line);border-radius:11px;padding:14px}
+.flow-step .n{font-size:11px;font-weight:700;color:var(--brand);letter-spacing:.06em}
+.flow-step h4{margin:5px 0 4px;font-size:13.5px;font-weight:650}
+.flow-step p{margin:0;font-size:12px;color:var(--muted);line-height:1.55}
+.flow-step:not(:last-child):after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:#98a2b3;font-size:15px;font-weight:700;z-index:1}
+.callout{margin-top:14px;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--brand-soft);border:1px solid var(--brand-line);color:#1e40af;font-size:12.5px}
+.callout svg{margin-top:2px}
+.steps{margin:16px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.steps li{display:flex;gap:9px;font-size:12.5px;color:var(--ink-2);align-items:flex-start}
+.steps .k{width:20px;height:20px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2);color:var(--ink-2);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none;margin-top:1px}
+.steps a{color:var(--brand);text-decoration:none;font-weight:600}
+
+/* 表单 */
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+.field label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+.field .desc{font-size:12px;color:var(--muted);margin:5px 0 0}
+.input,.textarea{width:100%;padding:9px 12px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--ink);font-size:13.5px;outline:none;transition:.15s}
+.input:focus,.textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.input::placeholder,.textarea::placeholder{color:#98a2b3}
+.textarea{min-height:88px;resize:vertical;line-height:1.6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.example{font-size:11.5px;color:var(--muted);background:var(--surface-2);border:1px dashed var(--line-2);border-radius:8px;padding:7px 10px;margin-top:8px;line-height:1.6}
+.example code{background:#e9edf5;color:#344054;padding:1px 5px;border-radius:4px;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.inline-num{display:flex;align-items:center;gap:8px}
+.inline-num .input{width:100px}
+.inline-num span{font-size:12.5px;color:var(--muted)}
+
+/* 关键词分类卡 */
+.cat-list{display:flex;flex-direction:column;gap:12px}
+.cat{position:relative;border:1px solid var(--line);border-radius:11px;padding:14px 16px 14px 18px;background:var(--surface);transition:.15s}
+.cat:hover{border-color:var(--line-2)}
+.cat:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--p0)}
+.cat[data-level="P1"]:before{background:var(--p1)}
+.cat-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+.cat-head .name{width:180px;flex:0 1 180px;font-weight:600}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button.on[data-v="P0"]{background:var(--p0);color:#fff}
+.seg button.on[data-v="P1"]{background:var(--p1);color:#fff}
+.switch{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-2);cursor:pointer;user-select:none}
+.switch input{appearance:none;width:32px;height:18px;border-radius:999px;background:#d0d5dd;position:relative;transition:.15s;cursor:pointer;flex:none;margin:0}
+.switch input:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.switch input:checked{background:var(--brand)}
+.switch input:checked:after{transform:translateX(14px)}
+.cat-head .spacer{flex:1}
+.kw-label{font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between}
+.kw-label em{font-style:normal;font-weight:500;color:#98a2b3}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:22px}
+.chip{font-size:11.5px;padding:2px 8px;border-radius:6px;background:var(--brand-soft);color:#1d4ed8;border:1px solid var(--brand-line);font-weight:500}
+.cat[data-level="P0"] .chip{background:var(--p0-soft);color:var(--p0);border-color:var(--p0-line)}
+.cat[data-level="P1"] .chip{background:var(--p1-soft);color:#b45309;border-color:var(--p1-line)}
+.add-row{margin-top:12px;display:flex;align-items:center;gap:10px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+
+/* 飞书与安全 */
+.status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.status-box{padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:550}
+.status-box.ok{background:var(--ok-soft);border-color:var(--ok-line)}
+.status-box.ok .state{color:var(--ok)}
+.status-box .state{font-size:11.5px;font-weight:600;color:var(--muted)}
+.pw-wrap{position:relative}
+.pw-wrap .input{padding-right:64px}
+.pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--muted);font-size:12px;cursor:pointer;padding:4px 6px;border-radius:5px}
+.pw-toggle:hover{background:var(--surface-2);color:var(--ink)}
+.key-note{display:flex;gap:8px;align-items:flex-start;font-size:12px;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:10px 12px;margin-top:14px}
+
+/* 规则试跑 */
+.sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sim-result{margin-top:14px;border-radius:11px;border:1px solid var(--line);background:var(--surface-2);padding:14px 16px;min-height:104px}
+.sim-result.hit{border-color:var(--ok-line);background:var(--ok-soft)}
+.sim-result.miss{border-color:var(--line-2);background:#f9fafb}
+.sim-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;margin-bottom:6px}
+.sim-result.hit .sim-title{color:#065f46}
+.sim-result.miss .sim-title{color:var(--ink-2)}
+.sim-meta{font-size:12.5px;color:var(--ink-2);line-height:1.8}
+.sim-meta b{font-weight:650}
+.sim-foot{margin-top:8px;font-size:11.5px;color:var(--muted)}
+
+/* 底部保存栏与提示 */
+.footer-bar{position:sticky;bottom:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;box-shadow:0 -4px 20px rgba(16,24,40,.06);padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.footer-bar .msg{font-size:12.5px;color:var(--muted);flex:1;min-width:180px}
+.footer-bar .msg.ok{color:var(--ok);font-weight:550}
+.footer-bar .msg.err{color:var(--p0);font-weight:550}
+.toast{position:fixed;right:22px;bottom:22px;z-index:60;max-width:360px;padding:11px 16px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;box-shadow:0 10px 30px rgba(16,24,40,.25);opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:none}
+.toast.err{background:var(--p0)}
+.toast.ok{background:#047857}
+
+@media(max-width:980px){
+  .layout{grid-template-columns:1fr;padding:16px}
+  .side{position:static}
+  .nav{display:flex;gap:4px;overflow-x:auto;padding:6px}
+  .nav-title,.side-card{display:none}
+  .nav a{white-space:nowrap;padding:8px 11px}
+  .topbar-in{padding:10px 16px;flex-wrap:wrap}
+  .brand p{display:none}
+  .flow{grid-template-columns:1fr}
+  .flow-step:not(:last-child):after{display:none}
+}
+@media(max-width:640px){
+  .grid2,.status-grid,.sim-grid,.steps{grid-template-columns:1fr}
+  .card-head,.card-body{padding:16px}
+  .cat-head .name{flex:1 1 100%;width:auto}
+  .cat-head .spacer{display:none}
+  .footer-bar{position:static}
+}
+
+.k-login{position:fixed;inset:0;z-index:99;background:rgba(16,24,40,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+.k-login[hidden]{display:none!important}
+.k-login-box{background:#fff;border-radius:14px;max-width:380px;width:100%;padding:22px 22px 18px;box-shadow:0 20px 50px rgba(16,24,40,.35)}
+.k-login-box h3{margin:0 0 8px;font-size:17px;color:#101828}
+.k-login-tip{margin:0 0 14px;font-size:13px;color:#667085;line-height:1.6}
+.k-login-actions{margin-top:14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.k-login-err{font-size:12px;color:#b42318;min-height:16px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </div>
+      <div>
+        <h1>告警规则管理</h1>
+        <p>个微通知 → 服务端过滤 → 飞书机器人</p>
+      </div>
+    </div>
+    <div class="top-spacer"></div>
+    <span id="syncPill" class="pill neutral"><span class="dot"></span>加载中</span>
+    <button class="btn" id="test">发送测试告警</button>
+    <button class="btn primary" id="save">保存并立即生效</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <nav class="nav" id="nav">
+      <div class="nav-title">功能导航</div>
+      <a href="#guide" class="active"><span class="num">1</span>工作原理与上手</a>
+      <a href="#keywords"><span class="num">2</span>关键词规则</a>
+      <a href="#filter"><span class="num">3</span>会话过滤与防刷屏</a>
+      <a href="#feishu"><span class="num">4</span>飞书与安全</a>
+      <a href="#sim"><span class="num">5</span>规则试跑</a>
+    </nav>
+    <div class="side-card">
+      <h3>当前规则概览</h3>
+      <div class="stat"><span>关键词分类</span><b id="statCats">–</b></div>
+      <div class="stat"><span>关键词总数</span><b id="statKws">–</b></div>
+      <div class="stat"><span>白名单会话</span><b id="statAllow">–</b></div>
+      <div class="stat"><span>飞书通道</span><b id="statFeishu">–</b></div>
+      <div class="side-note">所有设置都保存在服务端，改完点「保存并立即生效」，安卓手机端无需重装或重启。</div>
+    </div>
+  </aside>
+
+  <main class="content" id="form">
+
+    <!-- 1 工作原理 -->
+    <section class="card" id="guide">
+      <div class="card-head">
+        <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div>
+        <div><h2>工作原理与上手步骤</h2><p>先弄明白哪台设备做什么，再改规则，避免配错地方</p></div>
+      </div>
+      <div class="card-body">
+        <div class="flow">
+          <div class="flow-step"><div class="n">STEP 1 · 手机</div><h4>采集微信通知</h4><p>安卓 App 只监听微信弹出来的通知，把「群名 + 消息正文」上报服务端。不判断、不发飞书。</p></div>
+          <div class="flow-step"><div class="n">STEP 2 · 服务端</div><h4>按本页规则判断</h4><p>依次检查黑名单 → 白名单 → 关键词 → 冷却去重，决定要不要告警、是否 @所有人。</p></div>
+          <div class="flow-step"><div class="n">STEP 3 · 飞书</div><h4>推送告警卡片</h4><p>命中后由服务端调用飞书机器人，把会话、命中词、原文和等级推到群里。</p></div>
+        </div>
+        <div class="callout">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <div><b>关键分工：规则只在当前网页修改，手机 App 装好配对一次即可，以后完全不用动。</b><br>微信里把无关群设为「消息免打扰」，它们不弹通知，天然就不会触发告警。</div>
+        </div>
+        <ol class="steps">
+          <li><span class="k">1</span><span><a href="#feishu">填飞书 Webhook</a>，点「发送测试告警」确认能收到</span></li>
+          <li><span class="k">2</span><span><a href="#filter">设置群白名单</a>（或靠微信免打扰过滤）</span></li>
+          <li><span class="k">3</span><span><a href="#keywords">按业务改关键词</a>与 P0 / P1 等级</span></li>
+          <li><span class="k">4</span><span><a href="#sim">用「规则试跑」验证</a>，再点「保存并立即生效」</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 2 关键词规则 -->
+    <section class="card" id="keywords">
+      <div class="card-head">
+        <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+        <div><h2>关键词规则</h2><p>消息里出现任意关键词即命中；同时命中多级时按 P0 优先</p></div>
+      </div>
+      <div class="card-body">
+        <div class="legend">
+          <span class="tag p0">P0 紧急</span><span>立即 @所有人，用于紧急售后、催发货、补库存、来电</span>
+          <span class="tag p1">P1 一般</span><span>静默卡片提醒，不 @，用于查物流等</span>
+        </div>
+        <div class="cat-list" id="cats"></div>
+        <div class="add-row"><button class="btn" id="addCat">+ 新增关键词分类</button><span style="font-size:12px;color:var(--muted)">支持按你的实际话术随时增删词</span></div>
+      </div>
+    </section>
+
+    <!-- 3 会话过滤 -->
+    <section class="card" id="filter">
+      <div class="card-head">
+        <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></div>
+        <div><h2>会话过滤与防刷屏</h2><p>先决定「看哪些群」，再决定「同一件事多久只提醒一次」</p></div>
+      </div>
+      <div class="card-body">
+        <div class="grid2">
+          <div class="field">
+            <label>群白名单 <span class="tag ok">推荐</span></label>
+            <textarea class="textarea" id="allow" placeholder="每行一个群名；留空表示不过滤"></textarea>
+            <p class="desc">只处理名单内的群；<b>留空 = 所有弹通知的会话都检查</b>（配合微信免打扰使用最省事）。</p>
+            <div class="example">精确匹配：<code>售后一群</code>　前缀通配：<code>客户群*</code>　后缀通配：<code>*旗舰店</code><br>通知标题就是群名或联系人，群改名后白名单需同步改。</div>
+          </div>
+          <div class="field">
+            <label>群黑名单 <span class="tag off">优先级最高</span></label>
+            <textarea class="textarea" id="block" placeholder="每行一个群名；命中直接忽略"></textarea>
+            <p class="desc">命中黑名单的消息<b>直接跳过</b>，即使它同时命中白名单和关键词。</p>
+            <div class="example">适合屏蔽内部讨论群、测试群，例如：<code>内部群</code>、<code>广告群</code></div>
+          </div>
+        </div>
+        <div class="grid2" style="margin-top:4px">
+          <div class="field">
+            <label>同会话同类告警冷却（秒）</label>
+            <div class="inline-num"><input class="input" id="cooldown" type="number" min="5" max="86400"><span>秒内同一会话同一分类只告警一次</span></div>
+            <p class="desc">防止群里连续讨论同一件事时反复 @所有人，建议 300 秒（5 分钟）。</p>
+          </div>
+          <div class="field">
+            <label>重复内容去重窗口（秒）</label>
+            <div class="inline-num"><input class="input" id="dedupe" type="number" min="5" max="86400"><span>秒内完全相同的正文不重复推送</span></div>
+            <p class="desc">防止 Android 通知栏重复推送同一条消息，建议 15 秒。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 飞书与安全 -->
+    <section class="card" id="feishu">
+      <div class="card-head">
+        <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <div><h2>飞书与安全</h2><p>告警发送通道与设备鉴权，敏感信息不会在页面回显</p></div>
+      </div>
+      <div class="card-body">
+        <div class="status-grid">
+          <div class="status-box" id="boxWebhook"><span>飞书 Webhook</span><span class="state">检测中</span></div>
+          <div class="status-box" id="boxSecret"><span>飞书签名密钥</span><span class="state">检测中</span></div>
+          <div class="status-box" id="boxToken"><span>设备令牌</span><span class="state">检测中</span></div>
+        </div>
+        <div class="grid2">
+          <div class="field">
+            <label>飞书机器人 Webhook 地址</label>
+            <div class="pw-wrap"><input class="input" id="webhook" type="password" placeholder="已配置，留空表示不修改"><button type="button" class="pw-toggle" data-for="webhook">显示</button></div>
+          </div>
+          <div class="field">
+            <label>飞书签名密钥 Secret</label>
+            <div class="pw-wrap"><input class="input" id="secret" type="password" placeholder="已配置，留空表示不修改"><button type="button" class="pw-toggle" data-for="secret">显示</button></div>
+          </div>
+        </div>
+        <div class="field">
+          <label>设备令牌 Device Token</label>
+          <div class="pw-wrap"><input class="input" id="token" type="password" placeholder="已配置，留空表示不修改；需与安卓 App 填写一致"><button type="button" class="pw-toggle" data-for="token">显示</button></div>
+          <p class="desc">上述三项<b>留空即保持原值</b>，不会明文回显；修改后记得同步更新手机 App 中的令牌。</p>
+        </div>
+        <div class="key-note">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:2px"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <div>本管理页使用 HTTP Basic Auth 保护：用户名 <b>admin</b>，密码为云函数环境变量 <b>ADMIN_PASSWORD</b>。配置保存在腾讯云 COS 存储桶里，在这里修改后立即生效；首次部署时由云函数环境变量 DEVICE_TOKEN / FEISHU_WEBHOOK_URL / FEISHU_SECRET 初始化。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 规则试跑 -->
+    <section class="card" id="sim">
+      <div class="card-head">
+        <div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+        <div><h2>规则试跑</h2><p>用当前编辑中的内容模拟一条通知，改完关键词立刻验证是否命中</p></div>
+      </div>
+      <div class="card-body">
+        <div class="sim-grid">
+          <div class="field" style="margin:0"><label>会话标题（群名或联系人）</label><input class="input" id="simTitle" value="客户群A" placeholder="如：客户群A"></div>
+          <div class="field" style="margin:0"><label>消息正文</label><input class="input" id="simText" value="客户：还没发货，催发货！" placeholder="如：还没发货，催发货！"></div>
+        </div>
+        <div class="sim-result" id="simResult"></div>
+        <p class="sim-foot">说明：试跑仅模拟「黑白名单 + 关键词 + 等级 + @所有人」判断，不含服务端已发生的冷却与去重历史；也不会真的发飞书消息。真正的连通性请用右上角「发送测试告警」。</p>
+      </div>
+    </section>
+
+    <div class="footer-bar">
+      <span class="msg" id="status">加载中...</span>
+      <button class="btn" id="reset">还原未保存修改</button>
+      <button class="btn primary" id="saveBottom">保存并立即生效</button>
+    </div>
+  </main>
+</div>
+
+<div class="k-login" id="kLogin" hidden>
+  <div class="k-login-box">
+    <h3>K的小灵通 · 云端管理</h3>
+    <p class="k-login-tip" id="kLoginTip">请输入管理密码（就是「云端填写内容.txt」里的 ADMIN_PASSWORD）</p>
+    <input class="input" id="kPwdInput" type="password" placeholder="管理密码" autocomplete="current-password" autocapitalize="off" autocorrect="off">
+    <div class="k-login-actions">
+      <span class="k-login-err" id="kLoginErr"></span>
+      <button class="btn primary" id="kLoginBtn" type="button">登录</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ===== 离线/跨域版（由构建脚本注入）：支持从本地文件直接连云端 ===== */
+const K_API_BASE = "https://1314129838-liyox92g4d.ap-guangzhou.tencentscf.com";
+let K_AUTH = "";
+function kStore(v) {
+  try {
+    if (v === undefined) return sessionStorage.getItem("k_pwd") || "";
+    sessionStorage.setItem("k_pwd", v);
+  } catch (e) {}
+  return "";
+}
+function kLoginOpen(msg) {
+  return new Promise(resolve => {
+    const box = $("kLogin"), input = $("kPwdInput"), tip = $("kLoginTip"), err = $("kLoginErr");
+    if (!box) { resolve(false); return; }
+    tip.textContent = msg || "请输入管理密码（就是「云端填写内容.txt」里的 ADMIN_PASSWORD）";
+    err.textContent = "";
+    input.value = kStore();
+    box.hidden = false;
+    setTimeout(() => { try { input.focus(); } catch (e) {} }, 60);
+    const finish = ok => {
+      $("kLoginBtn").onclick = null;
+      input.onkeydown = null;
+      box.hidden = true;
+      resolve(ok);
+    };
+    $("kLoginBtn").onclick = () => {
+      const pwd = input.value.trim();
+      if (!pwd) { err.textContent = "密码不能为空"; return; }
+      K_AUTH = "Basic " + btoa("admin:" + pwd);
+      kStore(pwd);
+      finish(true);
+    };
+    input.onkeydown = ev => { if (ev.key === "Enter") $("kLoginBtn").click(); };
+  });
+}
+async function kFetchRaw(url, opts) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  try {
+    return await fetch(url, Object.assign({}, opts, { signal: ctrl.signal }));
+  } catch (e) {
+    const msg = (e && e.name === "AbortError")
+      ? "连接超时（25 秒没有响应，可能是手机网络到腾讯云不通）"
+      : ("网络错误：" + ((e && e.message) || e));
+    throw new Error(msg);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function apiFetch(path, opts) {
+  opts = opts || {};
+  const headers = Object.assign({}, opts.headers || {});
+  const url = K_API_BASE ? K_API_BASE.replace(/\/+$/, "") + path : path;
+  if (K_API_BASE) {
+    opts.mode = "cors";
+    if (K_AUTH) headers["Authorization"] = K_AUTH;
+    opts.credentials = "omit";
+  }
+  opts.headers = headers;
+  if (K_API_BASE && !K_AUTH) {
+    const saved = kStore();
+    if (saved) K_AUTH = "Basic " + btoa("admin:" + saved);
+  }
+  let r = await kFetchRaw(url, opts);
+  if (K_API_BASE && (r.status === 401 || r.status === 403)) {
+    const ok = await kLoginOpen("密码不对，请重新输入管理密码");
+    if (ok) {
+      headers["Authorization"] = K_AUTH;
+      r = await kFetchRaw(url, opts);
+    }
+  }
+  return r;
+}
+let dirty = false;
+let lastSaved = null;
+
+function toast(msg, kind) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (kind ? ' ' + kind : '');
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.className = 'toast', 3200);
+}
+function setStatus(msg, cls) {
+  const el = $('status');
+  el.textContent = msg;
+  el.className = 'msg' + (cls ? ' ' + cls : '');
+}
+function markDirty() {
+  dirty = true;
+  $('syncPill').className = 'pill warn';
+  $('syncPill').innerHTML = '<span class="dot"></span>有未保存修改';
+  setStatus('有未保存的修改，点击「保存并立即生效」后才会作用于实际告警');
+}
+function lines(id) {
+  return $(id).value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+function setLines(id, arr) { $(id).value = (arr || []).join('\n'); }
+function splitKw(s) { return s.split(/[,，\n]/).map(x => x.trim()).filter(Boolean); }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function titleMatches(title, patterns) {
+  for (const p of patterns || []) {
+    if (!p) continue;
+    if (p.endsWith('*') && title.startsWith(p.slice(0, -1))) return true;
+    if (p.startsWith('*') && title.endsWith(p.slice(1))) return true;
+    if (p === title) return true;
+  }
+  return false;
+}
+
+/* 关键词分类卡 */
+function renderChips(box) {
+  const words = splitKw(box.querySelector('.kw-input').value);
+  const holder = box.querySelector('.chips');
+  holder.innerHTML = words.length
+    ? words.map(w => '<span class="chip">' + escapeHtml(w) + '</span>').join('')
+    : '<span style="font-size:11.5px;color:#98a2b3">尚未填写关键词</span>';
+  box.querySelector('.kw-count').textContent = words.length + ' 个词';
+}
+function setLevel(box, level) {
+  box.dataset.level = level;
+  box.querySelector('.seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === level));
+  markDirty(); simulate();
+}
+function addCat(cat) {
+  const c = cat || { name: '', level: 'P0', mention_all: true, keywords: [] };
+  const box = document.createElement('div');
+  box.className = 'cat';
+  box.dataset.level = c.level === 'P1' ? 'P1' : 'P0';
+  box.innerHTML =
+    '<div class="cat-head">' +
+      '<input class="input name" type="text" placeholder="分类名称，如：紧急售后" value="' + escapeHtml(c.name) + '">' +
+      '<div class="seg"><button type="button" data-v="P0">P0 紧急</button><button type="button" data-v="P1">P1 一般</button></div>' +
+      '<label class="switch"><input type="checkbox" class="at-all"' + (c.mention_all ? ' checked' : '') + '>@所有人</label>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn sm danger del">删除</button>' +
+    '</div>' +
+    '<div class="kw-label"><span>命中关键词</span><em class="kw-count"></em></div>' +
+    '<textarea class="textarea kw-input" style="min-height:58px" placeholder="用中文或英文逗号分隔，也可每行一个，如：紧急售后, 客诉, 要退款">' + escapeHtml((c.keywords || []).join(', ')) + '</textarea>' +
+    '<div class="chips"></div>';
+  box.querySelectorAll('.seg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === box.dataset.level);
+    b.onclick = () => setLevel(box, b.dataset.v);
+  });
+  box.querySelector('.del').onclick = () => { box.remove(); markDirty(); simulate(); updateStats(); };
+  box.querySelector('.kw-input').oninput = () => { renderChips(box); markDirty(); simulate(); updateStats(); };
+  box.querySelector('.name').oninput = () => { markDirty(); simulate(); };
+  box.querySelector('.at-all').onchange = () => { markDirty(); simulate(); };
+  $('cats').appendChild(box);
+  renderChips(box);
+}
+function collectCats() {
+  return Array.from($('cats').children).map(box => {
+    const kw = splitKw(box.querySelector('.kw-input').value);
+    return {
+      name: box.querySelector('.name').value.trim(),
+      level: box.dataset.level,
+      mention_all: box.querySelector('.at-all').checked,
+      keywords: kw
+    };
+  }).filter(c => c.name);
+}
+
+/* 概览统计与配置状态 */
+function updateStats() {
+  const cats = collectCats();
+  $('statCats').textContent = cats.length;
+  $('statKws').textContent = cats.reduce((n, c) => n + c.keywords.length, 0);
+  $('statAllow').textContent = lines('allow').length || '全部';
+}
+function setConfigBox(id, ok) {
+  const el = $(id);
+  el.classList.toggle('ok', ok);
+  el.querySelector('.state').textContent = ok ? '已配置' : '未配置';
+}
+function updateConfigBoxes(d) {
+  setConfigBox('boxWebhook', !!d.webhook_configured);
+  setConfigBox('boxSecret', !!d.secret_configured);
+  setConfigBox('boxToken', !!d.token_configured);
+  $('statFeishu').textContent = d.webhook_configured ? '已配置' : '待配置';
+}
+
+/* 规则试跑（复刻服务端判断逻辑） */
+function simulate() {
+  const title = $('simTitle').value.trim();
+  const text = $('simText').value.trim();
+  const allow = lines('allow'), block = lines('block');
+  const box = $('simResult');
+  const base = '<div class="sim-title">';
+  const foot = '<div class="sim-foot">未命中或静默的原因见上；可在「会话过滤」调整白名单/黑名单。</div>';
+  if (!title && !text) {
+    box.className = 'sim-result';
+    box.innerHTML = base + '<span class="tag off">待输入</span></div><div class="sim-meta">填写会话标题和消息正文后自动判断。</div>';
+    return;
+  }
+  if (titleMatches(title, block)) {
+    box.className = 'sim-result miss';
+    box.innerHTML = base + '<span class="tag off">不会告警</span></div><div class="sim-meta"><b>原因：</b>命中黑名单（blocked_title），直接忽略。</div>' + foot;
+    return;
+  }
+  if (allow.length && !titleMatches(title, allow)) {
+    box.className = 'sim-result miss';
+    box.innerHTML = base + '<span class="tag off">不会告警</span></div><div class="sim-meta"><b>原因：</b>不在群白名单内（not_in_allowlist）。</div>' + foot;
+    return;
+  }
+  const haystack = title + ' ' + text;
+  const hits = [];
+  for (const c of collectCats()) {
+    const found = c.keywords.filter(w => w && haystack.includes(w));
+    if (found.length) hits.push({ c, found });
+  }
+  if (!hits.length) {
+    box.className = 'sim-result miss';
+    box.innerHTML = base + '<span class="tag off">不会告警</span></div><div class="sim-meta"><b>原因：</b>没有命中任何关键词（no_keyword）。</div>' + foot;
+    return;
+  }
+  let best = hits[0];
+  for (const h of hits.slice(1)) if (h.c.level === 'P0' && best.c.level !== 'P0') best = h;
+  const mention = hits.some(h => h.c.mention_all);
+  const words = [...new Set(hits.flatMap(h => h.found))];
+  box.className = 'sim-result hit';
+  box.innerHTML = base + '<span class="tag ' + (best.c.level === 'P0' ? 'p0' : 'p1') + '">会告警 · ' + best.c.level + '</span>' +
+    (mention ? '<span class="tag p0">@所有人</span>' : '<span class="tag off">不 @人</span>') + '</div>' +
+    '<div class="sim-meta"><b>分类：</b>' + escapeHtml(best.c.name) + '<br><b>命中词：</b>' + escapeHtml(words.join('、')) +
+    '<br><b>飞书卡片：</b>' + (mention ? '推送并 @所有人' : '静默推送卡片') + '</div>';
+}
+
+/* 加载与保存 */
+function applyData(d) {
+  $('cats').innerHTML = '';
+  (d.categories || []).forEach(addCat);
+  if (!$('cats').children.length) addCat();
+  setLines('allow', d.allow_titles);
+  setLines('block', d.block_titles);
+  $('cooldown').value = d.cooldown_seconds;
+  $('dedupe').value = d.dedupe_seconds;
+  $('webhook').value = ''; $('secret').value = ''; $('token').value = '';
+  updateConfigBoxes(d);
+  updateStats();
+  simulate();
+  dirty = false;
+  lastSaved = new Date();
+  $('syncPill').className = 'pill ok';
+  $('syncPill').innerHTML = '<span class="dot"></span>规则已同步';
+  setStatus('规则已加载，修改后点「保存并立即生效」即可生效', 'ok');
+}
+async function load(quiet) {
+  try {
+    const r = await apiFetch('/api/v1/rules', { credentials: 'same-origin' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    applyData(await r.json());
+    if (!quiet) toast('规则已加载', 'ok');
+  } catch (e) {
+    if (!$('cats').children.length) {
+      [
+        { name: '紧急售后', level: 'P0', mention_all: true, keywords: ['紧急售后', '客诉', '投诉', '要退款'] },
+        { name: '催发货', level: 'P0', mention_all: true, keywords: ['催发货', '还没发货', '什么时候发货', '今天能发吗'] },
+        { name: '查物流', level: 'P1', mention_all: false, keywords: ['查物流', '物流单号', '快递到哪了', '运单号'] },
+      ].forEach(addCat);
+      $('cooldown').value = 300; $('dedupe').value = 15;
+      updateStats(); simulate();
+    }
+    $('syncPill').className = 'pill warn';
+    $('syncPill').innerHTML = '<span class="dot"></span>离线预览';
+    setStatus('无法连接云端（' + e.message + '）：请检查密码/网络，或确认云函数 URL 已开启 CORS', 'err');
+    toast('无法连接服务端，当前为离线预览', 'err');
+  }
+}
+function payload() {
+  const p = {
+    categories: collectCats(),
+    allow_titles: lines('allow'),
+    block_titles: lines('block'),
+    cooldown_seconds: Number($('cooldown').value) || 300,
+    dedupe_seconds: Number($('dedupe').value) || 15
+  };
+  if ($('webhook').value.trim()) p.feishu_webhook_url = $('webhook').value.trim();
+  if ($('secret').value.trim()) p.feishu_secret = $('secret').value.trim();
+  if ($('token').value.trim()) p.device_token = $('token').value.trim();
+  return p;
+}
+async function save() {
+  $('save').disabled = true; $('saveBottom').disabled = true;
+  setStatus('正在保存...');
+  try {
+    const r = await apiFetch('/api/v1/rules', {
+      method: 'PUT', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload())
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    applyData(d);
+    setStatus('已保存并立即生效 · ' + new Date().toLocaleTimeString(), 'ok');
+    toast('已保存并立即生效', 'ok');
+  } catch (e) {
+    setStatus('保存失败：' + e.message, 'err');
+    toast('保存失败：' + e.message, 'err');
+  } finally {
+    $('save').disabled = false; $('saveBottom').disabled = false;
+  }
+}
+async function testAlert() {
+  const btn = $('test'); btn.disabled = true;
+  setStatus('正在发送测试告警...');
+  try {
+    const r = await apiFetch('/api/v1/test-alert', { method: 'POST', credentials: 'same-origin' });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || ('HTTP ' + r.status));
+    if (d.alerted) {
+      setStatus('测试告警已发到飞书，请到群里确认卡片', 'ok');
+      toast('测试告警已发到飞书', 'ok');
+    } else {
+      const why = d.error || '请先在「飞书与安全」填写 Webhook 并保存';
+      setStatus('未发送：' + why, 'err');
+      toast('未发送：' + why, 'err');
+    }
+  } catch (e) {
+    setStatus('测试失败：' + e.message, 'err');
+    toast('测试失败：' + e.message, 'err');
+  } finally { btn.disabled = false; }
+}
+
+/* 事件绑定 */
+$('form').addEventListener('input', e => {
+  if (e.target.id !== 'simTitle' && e.target.id !== 'simText') { markDirty(); updateStats(); simulate(); }
+});
+$('form').addEventListener('change', e => {
+  if (e.target.id !== 'simTitle' && e.target.id !== 'simText') { markDirty(); simulate(); }
+});
+$('addCat').onclick = () => { addCat(); markDirty(); updateStats(); simulate(); };
+$('save').onclick = save;
+$('saveBottom').onclick = save;
+$('test').onclick = testAlert;
+$('reset').onclick = () => { if (dirty) load(true); };
+$('simTitle').oninput = simulate;
+$('simText').oninput = simulate;
+document.querySelectorAll('.pw-toggle').forEach(btn => {
+  btn.onclick = () => {
+    const el = $(btn.dataset.for);
+    const show = el.type === 'password';
+    el.type = show ? 'text' : 'password';
+    btn.textContent = show ? '隐藏' : '显示';
+  };
+});
+const navLinks = Array.from(document.querySelectorAll('#nav a'));
+navLinks.forEach(a => a.onclick = () => navLinks.forEach(x => x.classList.toggle('active', x === a)));
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      const active = navLinks.find(a => a.getAttribute('href') === '#' + en.target.id);
+      if (active) navLinks.forEach(x => x.classList.toggle('active', x === active));
+    }
+  });
+}, { rootMargin: '-20% 0px -65% 0px' });
+document.querySelectorAll('.card[id]').forEach(s => observer.observe(s));
+
+(function kInit() {
+  const ua = navigator.userAgent || "";
+  const isIOS = /iPhone|iPad|iPod/i.test(ua);
+  // 苹果手机（尤其微信内预览）不能直接运行本地的 html 文件去连云端：
+  // 提前给出明确提示，避免一直停在“加载中”。
+  if (location.protocol === "file:" && isIOS) {
+    const pill = $("syncPill");
+    if (pill) { pill.className = "pill warn"; pill.innerHTML = '<span class="dot"></span>需要用网址打开'; }
+    setStatus("苹果手机不能在微信里直接打开这个文件。请把 index.html 上传到 GitHub 的 k-admin 仓库，再用 Safari 打开 https://你的GitHub用户名.github.io/k-admin/ （密码 123456）", "err");
+    return;
+  }
+  setStatus('正在连接云端，请稍候…');
+  load(true);
+})();
+</script>
+</body>
+</html>
