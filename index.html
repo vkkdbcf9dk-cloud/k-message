@@ -135,7 +135,7 @@ svg{display:block;flex:none}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 
 /* 飞书与安全 */
-.status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.status-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
 .status-box{padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:550}
 .status-box.ok{background:var(--ok-soft);border-color:var(--ok-line)}
 .status-box.ok .state{color:var(--ok)}
@@ -325,6 +325,7 @@ svg{display:block;flex:none}
         <div class="status-grid">
           <div class="status-box" id="boxWebhook"><span>飞书 Webhook</span><span class="state">检测中</span></div>
           <div class="status-box" id="boxSecret"><span>飞书签名密钥</span><span class="state">检测中</span></div>
+          <div class="status-box" id="boxWechat"><span>微信推送</span><span class="state">检测中</span></div>
           <div class="status-box" id="boxToken"><span>设备令牌</span><span class="state">检测中</span></div>
         </div>
         <div class="grid2">
@@ -337,10 +338,28 @@ svg{display:block;flex:none}
             <div class="pw-wrap"><input class="input" id="secret" type="password" placeholder="已配置，留空表示不修改"><button type="button" class="pw-toggle" data-for="secret">显示</button></div>
           </div>
         </div>
+        <div class="grid2">
+          <div class="field">
+            <label>微信推送通道（与飞书并存，都发）</label>
+            <select class="input" id="wechatProvider">
+              <option value="serverchan">Server酱（sct.ftqq.com）</option>
+              <option value="pushplus">PushPlus（pushplus.plus）</option>
+            </select>
+            <p class="desc">到对应公众号微信扫码登录，复制 SendKey / Token 填到右边。</p>
+          </div>
+          <div class="field">
+            <label>微信推送 Key（SendKey / Token）</label>
+            <div class="pw-wrap"><input class="input" id="wechatKey" type="password" placeholder="已配置，留空表示不修改"><button type="button" class="pw-toggle" data-for="wechatKey">显示</button></div>
+          </div>
+        </div>
+        <div class="field">
+          <label class="switch" style="display:inline-flex"><input type="checkbox" id="wechatEnabled">启用微信推送</label>
+          <p class="desc">开启且填了 Key 后，每条告警会<b>同时</b>发到飞书和微信；任一边失败不影响另一边，至少一边成功即视为已告警。</p>
+        </div>
         <div class="field">
           <label>设备令牌 Device Token</label>
           <div class="pw-wrap"><input class="input" id="token" type="password" placeholder="已配置，留空表示不修改；需与安卓 App 填写一致"><button type="button" class="pw-toggle" data-for="token">显示</button></div>
-          <p class="desc">上述三项<b>留空即保持原值</b>，不会明文回显；修改后记得同步更新手机 App 中的令牌。</p>
+          <p class="desc">上述密钥与令牌<b>留空即保持原值</b>，不会明文回显；修改后记得同步更新手机 App 中的令牌。</p>
         </div>
         <div class="key-note">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top:2px"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
@@ -376,7 +395,7 @@ svg{display:block;flex:none}
 <div class="k-login" id="kLogin" hidden>
   <div class="k-login-box">
     <h3>K的小灵通 · 云端管理</h3>
-    <p class="k-login-tip" id="kLoginTip">请输入管理密码（就是「云端填写内容.txt」里的 ADMIN_PASSWORD）</p>
+    <p class="k-login-tip" id="kLoginTip">请输入管理密码（就是「云端填写内容-模板.txt」里的 ADMIN_PASSWORD）</p>
     <input class="input" id="kPwdInput" type="password" placeholder="管理密码" autocomplete="current-password" autocapitalize="off" autocorrect="off">
     <div class="k-login-actions">
       <span class="k-login-err" id="kLoginErr"></span>
@@ -404,7 +423,7 @@ function kLoginOpen(msg) {
   return new Promise(resolve => {
     const box = $("kLogin"), input = $("kPwdInput"), tip = $("kLoginTip"), err = $("kLoginErr");
     if (!box) { resolve(false); return; }
-    tip.textContent = msg || "请输入管理密码（就是「云端填写内容.txt」里的 ADMIN_PASSWORD）";
+    tip.textContent = msg || "请输入管理密码（就是「云端填写内容-模板.txt」里的 ADMIN_PASSWORD）";
     err.textContent = "";
     input.value = kStore();
     box.hidden = false;
@@ -570,6 +589,7 @@ function setConfigBox(id, ok) {
 function updateConfigBoxes(d) {
   setConfigBox('boxWebhook', !!d.webhook_configured);
   setConfigBox('boxSecret', !!d.secret_configured);
+  setConfigBox('boxWechat', !!d.wechat_push_configured);
   setConfigBox('boxToken', !!d.token_configured);
   $('statFeishu').textContent = d.webhook_configured ? '已配置' : '待配置';
 }
@@ -629,6 +649,9 @@ function applyData(d) {
   $('cooldown').value = d.cooldown_seconds;
   $('dedupe').value = d.dedupe_seconds;
   $('webhook').value = ''; $('secret').value = ''; $('token').value = '';
+  $('wechatProvider').value = d.wechat_push_provider === 'pushplus' ? 'pushplus' : 'serverchan';
+  $('wechatEnabled').checked = !!d.wechat_push_enabled;
+  $('wechatKey').value = '';
   updateConfigBoxes(d);
   updateStats();
   simulate();
@@ -671,6 +694,9 @@ function payload() {
   if ($('webhook').value.trim()) p.feishu_webhook_url = $('webhook').value.trim();
   if ($('secret').value.trim()) p.feishu_secret = $('secret').value.trim();
   if ($('token').value.trim()) p.device_token = $('token').value.trim();
+  p.wechat_push_provider = $('wechatProvider').value;
+  p.wechat_push_enabled = $('wechatEnabled').checked;
+  if ($('wechatKey').value.trim()) p.wechat_push_key = $('wechatKey').value.trim();
   return p;
 }
 async function save() {
@@ -702,8 +728,10 @@ async function testAlert() {
     const d = await r.json();
     if (!r.ok || !d.ok) throw new Error(d.error || ('HTTP ' + r.status));
     if (d.alerted) {
-      setStatus('测试告警已发到飞书，请到群里确认卡片', 'ok');
-      toast('测试告警已发到飞书', 'ok');
+      const ch = d.channels || {};
+      const names = [ch.feishu ? '飞书' : '', ch.wechat ? '微信' : ''].filter(Boolean).join('、');
+      setStatus('测试告警已发送' + (names ? '（' + names + '）' : '') + '，请到对应渠道确认', 'ok');
+      toast('测试告警已发送' + (names ? '：' + names : ''), 'ok');
     } else {
       const why = d.error || '请先在「飞书与安全」填写 Webhook 并保存';
       setStatus('未发送：' + why, 'err');
@@ -757,7 +785,7 @@ document.querySelectorAll('.card[id]').forEach(s => observer.observe(s));
   if (location.protocol === "file:" && isIOS) {
     const pill = $("syncPill");
     if (pill) { pill.className = "pill warn"; pill.innerHTML = '<span class="dot"></span>需要用网址打开'; }
-    setStatus("苹果手机不能在微信里直接打开这个文件。请把 index.html 上传到 GitHub 的 k-admin 仓库，再用 Safari 打开 https://你的GitHub用户名.github.io/k-admin/ （密码 123456）", "err");
+    setStatus("苹果手机不能在微信里直接打开这个文件。请把 index.html 上传到 GitHub 仓库，再用 Safari 打开 https://你的GitHub用户名.github.io/你的仓库名/ （密码是你设置的 ADMIN_PASSWORD）", "err");
     return;
   }
   setStatus('正在连接云端，请稍候…');
